@@ -288,5 +288,60 @@
     "canonical": "area",
     "confidence": 0.6,
     "original": "D ವಿಸ್ತೀರ್ಣ ( ( ಚಮಿ ) ) / ("
+  },
+  "ನಿವೇಶನದ ಅಳತೆ ( ಅಡಿ , / ಮೀ . )": {
+    "canonical": "area",
+    "confidence": 0.8,
+    "original": "ನಿವೇಶನದ ಅಳತೆ ( ಅಡಿ , / ಮೀ . )"
+  },
+  "ನಿವೇಶನದ ವಿಸ್ತೀರ್ಣ ( ( ಚ ಚ , , ಮೀ . . ) ) / ( ( ಚ.ಅ ) )": {
+    "canonical": "area",
+    "confidence": 0.8,
+    "original": "ನಿವೇಶನದ ವಿಸ್ತೀರ್ಣ ( ( ಚ ಚ , , ಮೀ . . ) ) / ( ( ಚ.ಅ ) )"
+  },
+  "ಕಟ್ಟಡದ ಪಿ ೦ ತ್ ಏರಿಯ ( ಚ ಚ , ಮೀ ) / ( ಚ.ಅ ಚ , ಅ )": {
+    "canonical": "area",
+    "confidence": 0.8,
+    "original": "ಕಟ್ಟಡದ ಪಿ ೦ ತ್ ಏರಿಯ ( ಚ ಚ , ಮೀ ) / ( ಚ.ಅ ಚ , ಅ )"
+  },
+  "ವಿಸ್ತೀರ್ಣ ( ( ಚಮಿ ) ) / (": {
+    "canonical": "area",
+    "confidence": 0.8,
+    "original": "ವಿಸ್ತೀರ್ಣ ( ( ಚಮಿ ) ) / ("
+  },
+  "ಪೂರ್ವ - ಪಶ್ಚಿಮ": {
+    "canonical": "dimensions",
+    "confidence": 0.9,
+    "original": "ಪೂರ್ವ - ಪಶ್ಚಿಮ"
+  },
+  "ಉತ್ತರ - ದಕ್ಷಿಣ": {
+    "canonical": "dimensions",
+    "confidence": 0.9,
+    "original": "ಉತ್ತರ - ದಕ್ಷಿಣ"
+  },
+  "ರಸ್ತೆ": {
+    "canonical": "address",
+    "confidence": 0.8,
+    "original": "ರಸ್ತೆ"
+  },
+  "ವಿಸ್ತೀರ್ಣ ( ( ಚ.ಮೀ ) / ( ( ಏರಿಯಾ ( ( ಚ.ಮೀ . . ) ) / ( (": {
+    "canonical": "area",
+    "confidence": 0.7,
+    "original": "ವಿಸ್ತೀರ್ಣ ( ( ಚ.ಮೀ ) / ( ( ಏರಿಯಾ ( ( ಚ.ಮೀ . . ) ) / ( ("
+  },
+  "ಚಕ್ಕುಬಂದಿ - - – ಪೂರ್ವ": {
+    "canonical": "east",
+    "confidence": 0.8,
+    "original": "ಚಕ್ಕುಬಂದಿ - - – ಪೂರ್ವ"
+  },
+  "ಚಕಬಂದಿ - – ಪಶ್ಚಿಮ": {
+    "canonical": "west",
+    "confidence": 0.8,
+    "original": "ಚಕಬಂದಿ - – ಪಶ್ಚಿಮ"
+  },
+  "ಚಕುಬಂದಿ - – ದಕ್ಷಿಣ": {
+    "canonical": "south",
+    "confidence": 0.8,
+    "original": "ಚಕುಬಂದಿ - – ದಕ್ಷಿಣ"
   }
 }

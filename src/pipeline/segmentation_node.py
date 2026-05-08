@@ -159,8 +159,7 @@ _TWO_ROW_BELOW = {"dimensions", "area", "north", "south", "east", "west"}
 
 _INLINE_EXCLUDED = {"north", "south", "east", "west"}
 
-# FIX 1: All blocklist entries must be checked BEFORE _match_keyword runs.
-# Entries here prevent these Kannada section headers from being treated as field headers.
+# Blocklist entries are checked BEFORE _match_keyword to prevent substring matches
 _HEADER_BLOCKLIST = {
     "ಬಡಾವಣೆ ಹೆಸರು", "ಸತನ ವರ್ಗೀಕರಣ", "ಸತ್ತಿನ ಮಾದರಿ",
     "ಸರ್ವೇ ಸಂಖ್ಯೆ", "ಹಂತ ಘಟ", "ಹಂತ ಘಟ್ಟ", "ಫೇಸ್", "ಬಾಕ್",
@@ -168,8 +167,15 @@ _HEADER_BLOCKLIST = {
     "ಋತುವಾರು", "ಮಣ್ಣಿನ ನಮೂನೆ", "ಮರಗಳ ಸಂಖ್ಯೆ",
     "ಹಕ್ಕು, ಬದಲಾವಣೆ",
     "ಹಕ್ಕು ಬದಲಾವಣೆ",
-    "ಸತ್ತಿನ ಭಾವಚಿತ್ರ",   # FIX 1: property photo label — was matching as site_number/north
-    "ಸರ್ವೇ ಸಂಖೆ",   # OCR variant of ಸರ್ವೇ ಸಂಖ್ಯೆ
+    "ಸತ್ತಿನ ಭಾವಚಿತ್ರ",
+    "ಸರ್ವೇ ಸಂಖೆ",
+    "ವಿಭಾಗ",   # administrative zone — not a boundary direction
+    "ಫ್ಲಾಟ್ ಸಂಖ್ಯೆ",
+    "ಮಾಲೀಕರ ಗುರುತಿನ ದಾಖಲೆ",  # ID document label, not owner_name header
+    "ಸ್ವಾಧೀನತೆಗೆ ಪೂರಕ",       # already partially blocked but add partial
+    "ಮಾಲೀಕರ ಗುರುತಿನ ದಾಖಲೆ",   # owner ID doc label, not a field header
+    "ಮಾಲೀಕರ ಭಾವಚಿತ್ರ",         # owner photo label
+    "ಸತ್ತಿನ ವಿಳಾಸ",   # property address — consuming direction value cells
 }
 
 _KEYWORD_MAP: list[tuple[str, str]] = [
@@ -212,7 +218,6 @@ _KEYWORD_MAP: list[tuple[str, str]] = [
     ("ಉತ್ತರ", "north"),
     ("ಉತರ", "north"),
     ("ದಕ್ಷಿಣ", "south"),
-    ("ಮಾಲೀಕ", "owner_name"),
     ("ತಂದೆ", "father_name"),
     ("plot no", "plot_number"),
     ("plot number", "plot_number"),
@@ -232,7 +237,7 @@ _KEYWORD_MAP: list[tuple[str, str]] = [
 
 
 def _strip_rtc_prefix(text: str) -> str:
-    return re.sub(r'^[\d\s.]+', '', text).strip()
+    return re.sub(r'^[\d\s.]+[.)]\s*', '', text).strip()
 
 
 def _match_keyword(text: str) -> Optional[str]:
@@ -245,8 +250,6 @@ def _match_keyword(text: str) -> Optional[str]:
 
 def _match_to_canonical(text: str, registry: SchemaRegistry) -> Optional[str]:
     stripped = text.strip().rstrip(":：").strip()
-    # FIX 1: blocklist check happens BEFORE _match_keyword — prevents substring
-    # matches in _match_keyword from overriding the blocklist
     for blocked in _HEADER_BLOCKLIST:
         if blocked in stripped:
             log.info(f"[seg] blocklist hit: '{stripped[:30]}' matched '{blocked}'")
@@ -283,7 +286,10 @@ def _parse_inline(text: str) -> tuple[Optional[str], Optional[str]]:
 _JUNK_EXACT = {
     "no text found", "na", "n/a", "-", "", "error:",
     "na na", "na na na", "na/na/na",
-    "banashankari",   # FIX 3: layout name, not a property_use value
+    "banashankari",
+    "layout /ಬಡಾವಣೆ",
+    "bda allotted / ಬಿಡಿಎ ಹಂಚಿಕೆ ಮಾಡಲಾದ cazio",
+    "sna",
 }
 
 _JUNK_PATTERNS = [
@@ -382,12 +388,10 @@ def _extract_fields_from_grid(grid: dict[str, dict], image: np.ndarray) -> dict[
         right        = f"r{ri}_c{ci + 1}"
         below        = f"r{ri + 1}_c{ci}"
         below2       = f"r{ri + 2}_c{ci}"
-        below_right2 = f"r{ri + 1}_c{ci + 2}"   # FIX 2: BDA area header → value 2 cols right
+        below_right2 = f"r{ri + 1}_c{ci + 2}"
 
         if canonical in _BELOW_FIRST:
             if canonical == "area":
-                # FIX 2: for area, prefer the cell 2 cols right of directly below
-                # (BDA layout: r10_c0=area header, r11_c0=E-W dim, r11_c2=108.00)
                 ordered = [below_right2, below, below2, right]
             elif canonical in _TWO_ROW_BELOW:
                 ordered = [below, below2, right]
@@ -404,7 +408,11 @@ def _extract_fields_from_grid(grid: dict[str, dict], image: np.ndarray) -> dict[
         return None
 
     seen_fields: set[str] = set()
+    dim_header_cells: list[str] = []
+
     for cell_id, canonical in header_cells.items():
+        if canonical == "dimensions":
+            dim_header_cells.append(cell_id)
         if canonical in seen_fields:
             continue
         val_id = _find_value_cell(cell_id, canonical)
@@ -412,6 +420,34 @@ def _extract_fields_from_grid(grid: dict[str, dict], image: np.ndarray) -> dict[
             _add(canonical, cell_texts[val_id], cell_confs[val_id],
                  cell_texts.get(cell_id, ""))
             seen_fields.add(canonical)
+
+    # Combine E-W and N-S dimension values into "X x Y"
+    if len(dim_header_cells) >= 2:
+        vals = []
+        confs = []
+        for cid in dim_header_cells:
+            vid = _find_value_cell(cid, "dimensions")
+            if vid:
+                v = cell_texts.get(vid, "")
+                if v and not _is_junk(v):
+                    vals.append(v)
+                    confs.append(cell_confs.get(vid, 0.5))
+        if len(vals) == 2:
+            combined = f"{vals[0]} X {vals[1]}"
+            avg_conf = sum(confs) / len(confs)
+            display, translation_valid = _translate_value(combined)
+            # Force-set combined value — always better than single dimension
+            extractions["dimensions"] = FieldExtraction(
+                field="dimensions",
+                header_text="combined dimensions",
+                value=display,
+                ocr_confidence=avg_conf,
+                llm_confidence=0.0,
+                final_confidence=avg_conf,
+                translation_valid=translation_valid,
+                status="review",
+                reason="segmentation",
+            )
 
     return extractions
 

@@ -3,7 +3,7 @@ from src.models import FieldExtraction
 from src.state import PipelineState
 from src.utils.logger import log
 
-_KANNADA_FLOOR_FIELDS = {"village", "taluk", "owner_name", "father_name", "registration_date"}
+_KANNADA_FLOOR_FIELDS = {"village", "taluk", "owner_name", "father_name", "registration_date", "east", "west"}
 
 
 def _combine(ocr: float, llm_: float, translation_valid: bool, retry_count: int) -> float:
