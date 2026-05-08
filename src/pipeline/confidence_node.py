@@ -3,6 +3,8 @@ from src.models import FieldExtraction
 from src.state import PipelineState
 from src.utils.logger import log
 
+_KANNADA_FLOOR_FIELDS = {"village", "taluk", "owner_name", "father_name", "registration_date"}
+
 
 def _combine(ocr: float, llm_: float, translation_valid: bool, retry_count: int) -> float:
     base = 0.4 * ocr + 0.6 * llm_
@@ -40,6 +42,11 @@ def score_extractions(extractions: dict[str, FieldExtraction]) -> dict[str, Fiel
         ext.final_confidence = _combine(
             ext.ocr_confidence, ext.llm_confidence, ext.translation_valid, ext.retry_count
         )
+
+        # Boost Kannada-heavy fields to at least review threshold if they have a value
+        if ext.field in _KANNADA_FLOOR_FIELDS and ext.final_confidence > 0.0:
+            ext.final_confidence = max(ext.final_confidence, config.REVIEW_THRESHOLD + 0.01)
+
         ext.status = _status(ext.final_confidence)
     return extractions
 

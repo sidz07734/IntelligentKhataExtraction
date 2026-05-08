@@ -96,6 +96,7 @@ def detect_headers(blobs: list[TextBlob], zones: list[Zone]) -> list[Header]:
             log.error(f"[headers] LLM call failed: {e}")
 
     registry.save()
+    log.info(f"[headers] pre-dedup village entries: {[(h.blob_id, h.confidence) for h in headers if h.canonical_field == 'village']}")
     return _dedupe_headers(headers)
 
 

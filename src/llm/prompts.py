@@ -97,7 +97,12 @@ Instructions:
 13. FIX-DIMENSIONS: If a candidate contains both a Kannada label prefix AND a numeric
     measurement concatenated together (e.g., "ಪೂರ್ವ - ಪಶ್ಚಿಮ X ಉತ್ತರ - ದಕ್ಷಿಣ 40 X 60 / 12.19 X 18.29"),
     extract and return ONLY the numeric measurement part (e.g., "40 X 60 / 12.19 X 18.29").
-    Do not include the Kannada direction words in the value."""
+    Do not include the Kannada direction words in the value.
+14. CONFIDENCE CALIBRATION for Kannada/mixed-script values: If the value is a
+    Kannada place name (village, taluk), a mixed Kannada+English personal name,
+    or a date in DD/MM/YYYY format that is clearly legible, assign confidence
+    >= 0.65 even if OCR quality is moderate. Do not under-score correct values
+    just because they contain Kannada script."""
 
 OCR_CORRECTION_PROMPT = """Task: Correct OCR output for a handwritten Kannada/English word in a property document.
 

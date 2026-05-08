@@ -7,10 +7,17 @@ from src.state import PipelineState
 from src.utils.geometry import has_kannada
 from src.utils.logger import log
 
+_SKIP_TRANSLATION_VALIDATION = {"owner_name", "father_name", "address"}
+
 
 def validate_translations(extractions: dict[str, FieldExtraction]) -> dict[str, FieldExtraction]:
     for field, ext in extractions.items():
         if not ext.value:
+            continue
+        # Names and addresses should never be rejected based on translation
+        if field in _SKIP_TRANSLATION_VALIDATION:
+            ext.translation_valid = True
+            ext.translated = ext.value
             continue
         if not has_kannada(ext.value):
             ext.translation_valid = True
@@ -36,7 +43,7 @@ def validate_translations(extractions: dict[str, FieldExtraction]) -> dict[str, 
             ext.translation_valid = bool(resp.is_valid)
         except Exception as e:
             log.warning(f"[validation] LLM validation failed for {field}: {e}")
-            ext.translation_valid = True  # don't penalize on infra failure
+            ext.translation_valid = True
     return extractions
 
 
