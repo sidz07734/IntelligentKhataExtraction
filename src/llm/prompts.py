@@ -11,21 +11,29 @@ STRICT RULES:
 
 HEADER_DETECTION_PROMPT = """Task: Identify which of the following text blobs are field headers (labels), and map them to canonical field names.
 
-Use domain knowledge of Indian property/tax documents (Khata records, BBMP, BDA). Common fields include:
-- owner_name (ಮಾಲೀಕರ ಹೆಸರು, Owner Name)
-- father_name (ತಂದೆಯ ಹೆಸರು)
-- property_use (ಬಳಕೆ, ಉಪಯೋಗ — own/rent/commercial)
-- site_number, plot_number (Plot No, Site No, ನಿವೇಶನ ಸಂಖ್ಯೆ)
-- area, dimensions (ವಿಸ್ತೀರ್ಣ, ಅಳತೆ)
-- north / south / east / west (ಉತ್ತರ / ದಕ್ಷಿಣ / ಪೂರ್ವ / ಪಶ್ಚಿಮ — adjacent boundaries)
+Use domain knowledge of Indian property/tax documents (Khata records, BBMP, BDA, RTC).
+Common fields include:
+- owner_name, father_name, property_use, site_number, plot_number
+- area, dimensions, north, south, east, west
 - khata_number, ward_number, village, district, taluk
-- registration_date, address
+- registration_date, address, floor_number
 
 Instructions:
 1. Identify blobs that are headers/labels (not values).
-2. Map each header to a canonical field name in snake_case English.
+2. Map each header to a canonical field name from the list above ONLY.
 3. If a blob is clearly a value (a name, number, date), do NOT include it.
-4. If a blob looks like a header but you cannot map it, use field_name "unknown".
+4. If a blob looks like a header but you cannot map it to the list above, use field_name "unknown".
+5. NEVER invent new field names. Only use names from the list above or "unknown".
+6. Do NOT map layout names, section titles, or document metadata as fields.
+
+CRITICAL - DO NOT MAP these as field headers (they are section labels or non-field metadata):
+- ಮಣ್ಣಿನ ನಮೂನೆ (soil type) - NOT a village header
+- ಋತುವಾರು (seasonal) - section label
+- ಮರಗಳ ಸಂಖ್ಯೆ (number of trees) - not a field
+- ಸ್ವಾಧೀನತೆಗೆ ಪೂರಕ ದಾಖಲೆಗಳು - section header
+- ಹಕ್ಕು, ಬದಲಾವಣೆ ಕಡತದ ಸಂಖ್ಯೆ - section header
+- ಸತ್ತಿನ ಭಾವಚಿತ್ರ - property photo label
+- BDA Allotted, Layout, ಬಡಾವಣೆ, BANASHANKARI - layout/document metadata, not fields
 
 Input blobs:
 {blobs_json}
@@ -44,14 +52,14 @@ Instructions:
 1. Evaluate each candidate independently.
 2. Keep ones that could plausibly be a value for this field.
 3. Reject obvious non-values (other headers, junk OCR, unrelated text).
-4. Do NOT pick the final answer — just filter."""
+4. Do NOT pick the final answer - just filter."""
 
 VALUE_SELECTION_PROMPT = """Task: Select the most correct value for a given field from OCR candidates.
 
 Field: {field}
 Header text: {header_text}
 
-Candidates (ranked by spatial proximity). Some candidates have relation="cell_below(merged)" —
+Candidates (ranked by spatial proximity). Some candidates have relation="cell_below(merged)" -
 these represent the ENTIRE CELL directly below the header, with all blobs in that cell
 concatenated. Use them when the value spans multiple lines (e.g., a multi-line name or address).
 
@@ -66,17 +74,30 @@ Instructions:
    in the same cell). Pick the SINGLE MOST CURRENT/PRIMARY value, not the concatenation.
    Prefer the larger/longer-format number (e.g., "1560/1625" over "1367").
 3. For multi-line values (full name + S/o + address), DO use the merged cell candidate.
-4. Correct obvious OCR errors when confident (e.g., "0" → "O" in a name).
+4. Correct obvious OCR errors when confident (e.g., "0" -> "O" in a name).
 5. Handwritten text has noisy OCR. If a candidate plausibly resembles a real value
-   (looks like a name, number, or date — even if mangled), pick it with LOWER confidence
+   (looks like a name, number, or date - even if mangled), pick it with LOWER confidence
    rather than returning null.
 6. CRITICAL: Reject candidates that are themselves field LABELS (printed text describing a field,
-   e.g., "ಮಾಲೀಕರ ಹೆಸರು" / "Owner Name", "ಬಳಕೆ" / "Use", "ಕಟ್ಟಡದ ನಂಬರು" / "Building Number" —
+   e.g., "ಮಾಲೀಕರ ಹೆಸರು" / "Owner Name", "ಬಳಕೆ" / "Use", "ಕಟ್ಟಡದ ನಂಬರು" / "Building Number" -
    these are HEADERS, never values).
 7. Reject single punctuation marks, single digits that don't match field pattern, or page numbers.
 8. If EVERY candidate is junk or a label, return value=null.
 9. Provide alternatives if uncertain.
-10. Give a brief reason for your choice."""
+10. Give a brief reason for your choice.
+11. FIX4 - RTC area field: RTC documents (Record of Rights) record area per owner row AND a
+    total area. The total is labelled ಒಟ್ಟು (meaning "total"). If the header text contains
+    ಒಟ್ಟು or a candidate is spatially adjacent to a ಒಟ್ಟು label, STRONGLY prefer that
+    candidate as the area value. Reject partial/individual-owner area values (e.g. "1.30.00.00")
+    in favour of the total (e.g. "3.33").
+12. FIX5 - village field: The village name is a proper noun (place name like Kootihosahalli /
+    ಕೂತಿಹೊಸಹಳ್ಳಿ). REJECT any candidate that is a soil type, crop name, or seasonal label.
+    Specifically reject: ಕೆಂಪು-ಮರಳು (red sand / soil type), ಮಣ್ಣಿನ ನಮೂನೆ, ಋತುವಾರು,
+    or any value that translates to a soil or crop description rather than a place name.
+13. FIX-DIMENSIONS: If a candidate contains both a Kannada label prefix AND a numeric
+    measurement concatenated together (e.g., "ಪೂರ್ವ - ಪಶ್ಚಿಮ X ಉತ್ತರ - ದಕ್ಷಿಣ 40 X 60 / 12.19 X 18.29"),
+    extract and return ONLY the numeric measurement part (e.g., "40 X 60 / 12.19 X 18.29").
+    Do not include the Kannada direction words in the value."""
 
 OCR_CORRECTION_PROMPT = """Task: Correct OCR output for a handwritten Kannada/English word in a property document.
 
@@ -87,7 +108,7 @@ Raw OCR candidates: {candidates_json}
 Instructions:
 1. These OCR outputs may be garbled. Infer the most likely intended word.
 2. Use property-document context (e.g., property_use is often "ಸ್ವಂತ" / "ಬಾಡಿಗೆ" / "own" / "rent").
-3. If the value is a name, preserve it exactly — do NOT translate names.
+3. If the value is a name, preserve it exactly - do NOT translate names.
 4. If uncertain, provide alternatives."""
 
 TRANSLATION_VALIDATION_PROMPT = """Task: Validate if the extracted Kannada value's English translation is semantically meaningful for the field.

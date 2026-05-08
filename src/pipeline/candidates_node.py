@@ -4,6 +4,30 @@ from src.utils.geometry import x_overlap, y_overlap
 from src.utils.logger import log
 
 
+# Blob texts that should never be merged into a value cell.
+# These are section headers / metadata labels that appear below boundary value cells
+# in BBMP Namune-9 layout and corrupt the merged candidate.
+_MERGE_BLOCKLIST = {
+    "ಸ್ವಾಧೀನತೆಗೆ ಪೂರಕ ದಾಖಲೆಗಳು",
+    "ಸಾಧೀನತೆಗೆ ಪೂರಕ ದಾಖಲೆಗಳು",   # OCR variant
+    "ಹಕ್ಕು, ಬದಲಾವಣೆ ಕಡತದ ಸಂಖ್ಯೆ",
+    "ಹಕ್ಕು ಬದಲಾವಣೆ",
+    "ಸತ್ತಿನ ಭಾವಚಿತ್ರ",
+    "ಮಣ್ಣಿನ ನಮೂನೆ",
+    "ಋತುವಾರು",
+    "ಮರಗಳ ಸಂಖ್ಯೆ",
+}
+
+
+def _is_merge_blocked(text: str) -> bool:
+    """Return True if this blob should stop the cell-below merge."""
+    t = text.strip()
+    for blocked in _MERGE_BLOCKLIST:
+        if blocked in t:
+            return True
+    return False
+
+
 def _value_cell_below(
     header: Header,
     blobs_by_id: dict[str, TextBlob],
@@ -13,6 +37,7 @@ def _value_cell_below(
        (a) sit below the header's bottom edge,
        (b) overlap >40% with header's x-range,
        (c) form a contiguous group (vertical gap < ~80px between consecutive blobs).
+       Stops merging if a blob matches _MERGE_BLOCKLIST.
        This handles multi-line handwritten values like 'Praveen Narayan Reddy / S/o P.N. Reddy'.
     """
     h_blob = blobs_by_id.get(header.blob_id)
@@ -36,10 +61,18 @@ def _value_cell_below(
         return None
 
     candidates.sort(key=lambda x: x[1])
+
+    # Stop immediately if the first (closest) blob is blocklisted
+    if _is_merge_blocked(candidates[0][0].text):
+        return None
+
     cell_blobs: list[TextBlob] = [candidates[0][0]]
     MAX_MERGE = 4
     for b, _d in candidates[1:]:
         if len(cell_blobs) >= MAX_MERGE:
+            break
+        # Stop merging if this blob is a section header / blocklisted label
+        if _is_merge_blocked(b.text):
             break
         # Skip blobs that are much wider than the header — they usually span multiple
         # columns (e.g., printed Kannada labels) and don't belong to this cell.

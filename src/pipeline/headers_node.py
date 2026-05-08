@@ -15,6 +15,11 @@ def _heuristic_score(text: str, registry: SchemaRegistry) -> float:
     if has_kannada(text):
         score += 0.4
     stripped = text.strip().rstrip(":：").strip()
+
+    # Force-include known RTC total area label
+    if "ಒಟ್ಟು" in stripped:
+        score += 0.60
+
     if text.strip().endswith((":", "：")):
         score += 0.25
     n_words = len(stripped.split())
@@ -54,13 +59,14 @@ def detect_headers(blobs: list[TextBlob], zones: list[Zone]) -> list[Header]:
     headers: list[Header] = []
 
     # First, take registry hits without an LLM call
+    _KNOWN_CANONICAL = set(config.KNOWN_FIELDS.keys())
     remaining: list[TextBlob] = []
     for b in short_listed:
         canonical = registry.lookup(b.text.strip().rstrip(":：").strip())
-        if canonical:
-            headers.append(
-                Header(blob_id=b.id, original_text=b.text, canonical_field=canonical, confidence=0.95)
-            )
+        if canonical and canonical in _KNOWN_CANONICAL:
+            reg_entry = registry.data.get(b.text.strip().rstrip(":：").strip().lower())
+            reg_conf = reg_entry.get("confidence", 0.95) if reg_entry else 0.95
+            headers.append(Header(blob_id=b.id, original_text=b.text, canonical_field=canonical, confidence=reg_conf))        
         else:
             remaining.append(b)
 
@@ -74,8 +80,9 @@ def detect_headers(blobs: list[TextBlob], zones: list[Zone]) -> list[Header]:
                 user=prompt,
                 schema=LLMHeaderResponse,
             )
+            _KNOWN_CANONICAL = set(config.KNOWN_FIELDS.keys())
             for item in resp.headers:
-                if item.field_name and item.field_name != "unknown":
+                if item.field_name and item.field_name != "unknown" and item.field_name in _KNOWN_CANONICAL:
                     headers.append(
                         Header(
                             blob_id=item.id,

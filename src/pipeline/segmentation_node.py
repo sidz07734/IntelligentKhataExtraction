@@ -159,14 +159,17 @@ _TWO_ROW_BELOW = {"dimensions", "area", "north", "south", "east", "west"}
 
 _INLINE_EXCLUDED = {"north", "south", "east", "west"}
 
+# FIX 1: All blocklist entries must be checked BEFORE _match_keyword runs.
+# Entries here prevent these Kannada section headers from being treated as field headers.
 _HEADER_BLOCKLIST = {
     "ಬಡಾವಣೆ ಹೆಸರು", "ಸತನ ವರ್ಗೀಕರಣ", "ಸತ್ತಿನ ಮಾದರಿ",
     "ಸರ್ವೇ ಸಂಖ್ಯೆ", "ಹಂತ ಘಟ", "ಹಂತ ಘಟ್ಟ", "ಫೇಸ್", "ಬಾಕ್",
     "ಸ್ವಾಧೀನತೆಗೆ ಪೂರಕ ದಾಖಲೆಗಳು", "ಹಕ್ಕು, ಬದಲಾವಣೆ ಕಡತದ ಸಂಖ್ಯೆ",
-    "ಋತುವಾರು", "ಮಣ್ಣಿನ ನಮೂನೆ", "ಮರಗಳ ಸಂಖ್ಯೆ","ಸ್ವಾಧೀನತೆಗೆ ಪೂರಕ ದಾಖಲೆಗಳು",
-    "ಹಕ್ಕು, ಬದಲಾವಣೆ ಕಡತದ ಸಂಖ್ಯೆ",
+    "ಋತುವಾರು", "ಮಣ್ಣಿನ ನಮೂನೆ", "ಮರಗಳ ಸಂಖ್ಯೆ",
+    "ಹಕ್ಕು, ಬದಲಾವಣೆ",
     "ಹಕ್ಕು ಬದಲಾವಣೆ",
-    "ಸತ್ತಿನ ಭಾವಚಿತ್ರ",
+    "ಸತ್ತಿನ ಭಾವಚಿತ್ರ",   # FIX 1: property photo label — was matching as site_number/north
+    "ಸರ್ವೇ ಸಂಖೆ",   # OCR variant of ಸರ್ವೇ ಸಂಖ್ಯೆ
 }
 
 _KEYWORD_MAP: list[tuple[str, str]] = [
@@ -212,9 +215,7 @@ _KEYWORD_MAP: list[tuple[str, str]] = [
     ("ಮಾಲೀಕ", "owner_name"),
     ("ತಂದೆ", "father_name"),
     ("plot no", "plot_number"),
-    ("site no", "site_number"),
     ("plot number", "plot_number"),
-    ("site number", "site_number"),
     ("survey no", "plot_number"),
     ("north", "north"),
     ("south", "south"),
@@ -244,14 +245,18 @@ def _match_keyword(text: str) -> Optional[str]:
 
 def _match_to_canonical(text: str, registry: SchemaRegistry) -> Optional[str]:
     stripped = text.strip().rstrip(":：").strip()
+    # FIX 1: blocklist check happens BEFORE _match_keyword — prevents substring
+    # matches in _match_keyword from overriding the blocklist
     for blocked in _HEADER_BLOCKLIST:
         if blocked in stripped:
+            log.info(f"[seg] blocklist hit: '{stripped[:30]}' matched '{blocked}'")
             return None
     canonical = registry.lookup(stripped)
     if canonical:
         return canonical
     result = _match_keyword(stripped)
     if result:
+        log.info(f"[seg] keyword match: '{stripped[:30]}' → {result}")
         return result
     clean = _strip_rtc_prefix(stripped)
     if clean != stripped:
@@ -278,6 +283,7 @@ def _parse_inline(text: str) -> tuple[Optional[str], Optional[str]]:
 _JUNK_EXACT = {
     "no text found", "na", "n/a", "-", "", "error:",
     "na na", "na na na", "na/na/na",
+    "banashankari",   # FIX 3: layout name, not a property_use value
 }
 
 _JUNK_PATTERNS = [
@@ -373,14 +379,22 @@ def _extract_fields_from_grid(grid: dict[str, dict], image: np.ndarray) -> dict[
         if not data:
             return None
         ri, ci = data["row"], data["col"]
-        right  = f"r{ri}_c{ci + 1}"
-        below  = f"r{ri + 1}_c{ci}"
-        below2 = f"r{ri + 2}_c{ci}"   # 2-row lookahead for BDA layout
+        right        = f"r{ri}_c{ci + 1}"
+        below        = f"r{ri + 1}_c{ci}"
+        below2       = f"r{ri + 2}_c{ci}"
+        below_right2 = f"r{ri + 1}_c{ci + 2}"   # FIX 2: BDA area header → value 2 cols right
 
         if canonical in _BELOW_FIRST:
-            ordered = [below, below2, right]
+            if canonical == "area":
+                # FIX 2: for area, prefer the cell 2 cols right of directly below
+                # (BDA layout: r10_c0=area header, r11_c0=E-W dim, r11_c2=108.00)
+                ordered = [below_right2, below, below2, right]
+            elif canonical in _TWO_ROW_BELOW:
+                ordered = [below, below2, right]
+            else:
+                ordered = [below, right]
         else:
-            ordered = [right, below, below2]
+            ordered = [right, below]
 
         for cid in ordered:
             if cid in grid and cid not in header_cells and cid not in inline_cell_ids:
