@@ -19,6 +19,9 @@ from src.state import PipelineState
 from src.utils.geometry import has_kannada
 from src.utils.logger import log
 
+# Values that look valid but are actually junk
+_BLOB_JUNK = {"na na", "na na na", "na/na/na", "null", "none", "n/a", "na", ""}
+
 
 def _select_value(field: str, header_text: str, candidates: list[Candidate], blobs_by_id: dict[str, TextBlob]) -> LLMSelectionResponse:
     payload = [
@@ -66,12 +69,29 @@ def map_fields(
     headers: list[Header],
     candidates_per_header: dict[str, list[Candidate]],
     blobs: list[TextBlob],
+    prev_extractions: dict[str, dict],
 ) -> dict[str, FieldExtraction]:
     blobs_by_id = {b.id: b for b in blobs}
     header_by_field = {h.canonical_field: h for h in headers}
 
     out: dict[str, FieldExtraction] = {}
+
+    # ── Step 1: Process fields that blob found headers for ──────────────────
     for field, cands in candidates_per_header.items():
+
+        # Guard: don't overwrite any field that already has a decent result
+        prev = prev_extractions.get(field)
+        if prev:
+            prev_ext = FieldExtraction(**prev)
+            if (
+                prev_ext.value is not None
+                and prev_ext.final_confidence >= config.REVIEW_THRESHOLD
+            ):
+                log.info(f"[mapping] keeping prior result for {field} "
+                         f"(conf={prev_ext.final_confidence:.2f})")
+                out[field] = prev_ext
+                continue
+
         if not cands:
             out[field] = FieldExtraction(
                 field=field,
@@ -100,11 +120,10 @@ def map_fields(
             )
             continue
 
-        # Treat literal "null"/"none"/"n/a" strings as None
-        if sel.value and sel.value.strip().lower() in {"null", "none", "n/a", "na", ""}:
+        # Normalize junk strings
+        if sel.value and sel.value.strip().lower() in _BLOB_JUNK:
             sel.value = None
 
-        # Optional OCR correction if the value is short and looks garbled
         corrected_value = sel.value
         if sel.value and len(sel.value) <= 6 and sel.confidence < 0.7:
             correction = _ocr_correct(field, [sel.value] + sel.alternatives[:2])
@@ -127,10 +146,23 @@ def map_fields(
             raw_kannada=raw_kn,
             ocr_confidence=ocr_conf,
             llm_confidence=sel.confidence,
-            final_confidence=sel.confidence,  # confidence node will recompute
+            final_confidence=sel.confidence,
             status="review",
             reason=sel.reason,
         )
+
+    # ── Step 2: Carry forward any prior results blob didn't touch ───────────
+    # If a field had a good result from segmentation but blob didn't find a
+    # header for it, it would be lost. Preserve it here.
+    for field, prev_dict in prev_extractions.items():
+        if field in out:
+            continue  # already processed above
+        prev_ext = FieldExtraction(**prev_dict)
+        if prev_ext.value is not None and prev_ext.final_confidence >= config.REVIEW_THRESHOLD:
+            log.info(f"[mapping] carrying forward prior result for {field} "
+                     f"(conf={prev_ext.final_confidence:.2f})")
+            out[field] = prev_ext
+
     return out
 
 
@@ -139,11 +171,11 @@ def mapping_node(state: PipelineState) -> PipelineState:
     cands_raw = state["candidates_per_header"]
     cands = {k: [Candidate(**c) for c in v] for k, v in cands_raw.items()}
     blobs = [TextBlob(**b) for b in state["blobs"]]
-
     prev = state.get("field_extractions") or {}
 
-    extractions = map_fields(headers, cands, blobs)
-    # preserve retry_count across iterations
+    extractions = map_fields(headers, cands, blobs, prev)
+
+    # Preserve retry_count across iterations
     for f, ext in extractions.items():
         if f in prev:
             ext.retry_count = prev[f].get("retry_count", 0)

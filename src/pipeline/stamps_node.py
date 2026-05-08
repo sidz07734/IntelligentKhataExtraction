@@ -14,14 +14,9 @@ def detect_stamp_circles(image: np.ndarray) -> list[tuple[int, int, int]]:
     max_r = max(140, min(h, w) // 8)
 
     circles = cv2.HoughCircles(
-        gray,
-        cv2.HOUGH_GRADIENT,
-        dp=1.5,
-        minDist=int(min_r * 3.0),
-        param1=120,
-        param2=90,
-        minRadius=min_r,
-        maxRadius=max_r,
+        gray, cv2.HOUGH_GRADIENT, dp=1.5,
+        minDist=int(min_r * 3.0), param1=120, param2=90,
+        minRadius=min_r, maxRadius=max_r,
     )
     if circles is None:
         return []
@@ -30,7 +25,6 @@ def detect_stamp_circles(image: np.ndarray) -> list[tuple[int, int, int]]:
 
 
 def _dedupe_circles(circles: list[tuple[int, int, int]]) -> list[tuple[int, int, int]]:
-    """Remove overlapping circles — keep the larger one when two centers are close."""
     kept: list[tuple[int, int, int]] = []
     for cx, cy, r in sorted(circles, key=lambda c: -c[2]):
         overlap = False
@@ -44,8 +38,6 @@ def _dedupe_circles(circles: list[tuple[int, int, int]]) -> list[tuple[int, int,
 
 
 def _ink_density(gray: np.ndarray, cx: int, cy: int, r: int) -> float:
-    """Fraction of dark pixels inside the circle. Real stamps have lots of ink (>0.10);
-    grid intersections in white cells have very little (<0.03)."""
     h, w = gray.shape
     x1, y1 = max(0, cx - r), max(0, cy - r)
     x2, y2 = min(w, cx + r), min(h, cy + r)
@@ -68,7 +60,6 @@ def _circle_contains_blob(cx: int, cy: int, r: int, blob: TextBlob) -> bool:
 def detect_stamps(image: np.ndarray, blobs: list[TextBlob]) -> list[Stamp]:
     circles = detect_stamp_circles(image)
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-
     stamps: list[Stamp] = []
     used_blob_ids: set[str] = set()
 
@@ -90,7 +81,15 @@ def detect_stamps(image: np.ndarray, blobs: list[TextBlob]) -> list[Stamp]:
 
 
 def stamps_node(state: PipelineState) -> PipelineState:
-    blobs = [TextBlob(**b) for b in state["blobs"]]
-    stamps = detect_stamps(state["image"], blobs)
+    # blobs may not exist if segmentation ran without any retry
+    raw_blobs = state.get("blobs") or []
+    blobs = [TextBlob(**b) for b in raw_blobs]
+
+    image = state.get("image")
+    if image is None or not hasattr(image, 'shape'):
+        log.warning("[stamps] no image in state, skipping stamp detection")
+        return {"stamps": []}
+
+    stamps = detect_stamps(image, blobs)
     log.info(f"[stamps] {len(stamps)} stamps detected")
     return {"stamps": [s.model_dump() for s in stamps]}

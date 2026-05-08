@@ -31,6 +31,19 @@ BLOB_GAP_RATIO = 1.4
 NEIGHBOR_MAX_DIST = 400
 ZONE_LINE_MIN_LEN_RATIO = 0.4
 
+# ── Grid quality thresholds (segmentation vs blob routing) ──────────────────
+# Minimum number of horizontal + vertical lines for a "good" grid
+GRID_MIN_H_LINES = 4
+GRID_MIN_V_LINES = 2
+# Minimum number of cells that must be detected for segmentation to proceed
+GRID_MIN_CELLS = 8
+# Grid confidence score above this → use segmentation; below → use blob
+GRID_CONFIDENCE_THRESHOLD = 0.55
+# Cell regularity: max allowed coefficient-of-variation in cell widths/heights
+GRID_CELL_CV_THRESHOLD = 0.60
+# Minimum fraction of image area that detected cells must cover
+GRID_MIN_COVERAGE = 0.25
+
 KNOWN_FIELDS = {
     "owner_name": "VARCHAR(255)",
     "property_use": "VARCHAR(100)",

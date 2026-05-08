@@ -41,10 +41,31 @@ def _dump_artifacts(state: PipelineState, record: KhataRecord) -> None:
         record.model_dump_json(indent=2), encoding="utf-8"
     )
 
+    # ── New: dual-method artifacts ─────────────────────────────────────────
+    (out_dir / "grid_quality.json").write_text(
+        json.dumps(state.get("grid_quality", {}), ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (out_dir / "segmentation_cells.json").write_text(
+        json.dumps(state.get("segmentation_cells", {}), ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (out_dir / "method_scores.json").write_text(
+        json.dumps(state.get("method_scores", {}), ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    # Append extraction_method to khata_record for easy inspection
+    record_dict = json.loads(record.model_dump_json())
+    record_dict["extraction_method"] = state.get("extraction_method", "unknown")
+    record_dict["grid_quality"] = state.get("grid_quality", {})
+    (out_dir / "khata_record.json").write_text(
+        json.dumps(record_dict, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
 
 def persist_node(state: PipelineState) -> PipelineState:
     record = _build_record(state)
     _dump_artifacts(state, record)
+    log.info(f"[persist] method={state.get('extraction_method', '?')} "
+             f"grid_conf={state.get('grid_quality', {}).get('confidence', '?')}")
     try:
         save_record(record)
     except Exception as e:

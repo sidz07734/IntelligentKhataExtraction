@@ -143,5 +143,160 @@
     "canonical": "area",
     "confidence": 0.9,
     "original": "ಒಟ್ಟು ವಿಸ್ತೀರ್ಣ"
+  },
+  "ಆಸ್ತಿಯ ಗುರುತಿನ ಸಂಖ್ಯೆ ( ಪಿಐಡಿ :": {
+    "canonical": "site_number",
+    "confidence": 0.9,
+    "original": "ಆಸ್ತಿಯ ಗುರುತಿನ ಸಂಖ್ಯೆ ( ಪಿಐಡಿ :"
+  },
+  "ಖಾತಾ ಪತ್ರ": {
+    "canonical": "khata_number",
+    "confidence": 0.8,
+    "original": "ಖಾತಾ ಪತ್ರ"
+  },
+  "ಜಿಲ್ಲೆ : : ಬೆಂಗಳೂರು": {
+    "canonical": "district",
+    "confidence": 0.9,
+    "original": "ಜಿಲ್ಲೆ : : ಬೆಂಗಳೂರು"
+  },
+  "ಹೋಬಳಿ : na": {
+    "canonical": "village",
+    "confidence": 0.8,
+    "original": "ಹೋಬಳಿ : NA"
+  },
+  "ವಿಭಾಗ : : ದಕ್ಷಿಣ": {
+    "canonical": "ward_number",
+    "confidence": 0.7,
+    "original": "ವಿಭಾಗ : : ದಕ್ಷಿಣ"
+  },
+  "ಸತ್ತಿನ ಸಂಖ್ಯೆ": {
+    "canonical": "plot_number",
+    "confidence": 0.8,
+    "original": "ಸತ್ತಿನ ಸಂಖ್ಯೆ"
+  },
+  "ಗ್ರಾಮದ ಹೆಸರು": {
+    "canonical": "village",
+    "confidence": 0.8,
+    "original": "ಗ್ರಾಮದ ಹೆಸರು"
+  },
+  "ನಿವೇಶನ ಸಂಖ್ಯೆ .": {
+    "canonical": "plot_number",
+    "confidence": 0.8,
+    "original": "ನಿವೇಶನ ಸಂಖ್ಯೆ ."
+  },
+  "ಪೂರ್ವ - ಪಶ್ಚಿಮ": {
+    "canonical": "east_west",
+    "confidence": 0.7,
+    "original": "ಪೂರ್ವ - ಪಶ್ಚಿಮ"
+  },
+  "ಉತ್ತರ - ದಕ್ಷಿಣ": {
+    "canonical": "north_south",
+    "confidence": 0.7,
+    "original": "ಉತ್ತರ - ದಕ್ಷಿಣ"
+  },
+  "ಫಿಂತ್ ವಿಸ್ತೀರ್ಣ": {
+    "canonical": "area",
+    "confidence": 0.8,
+    "original": "ಫಿಂತ್ ವಿಸ್ತೀರ್ಣ"
+  },
+  "ಪೂರ್ವ": {
+    "canonical": "east",
+    "confidence": 0.9,
+    "original": "ಪೂರ್ವ"
+  },
+  "ಪಶ್ಚಿಮ": {
+    "canonical": "west",
+    "confidence": 0.9,
+    "original": "ಪಶ್ಚಿಮ"
+  },
+  "ಉತ್ತರ": {
+    "canonical": "north",
+    "confidence": 0.9,
+    "original": "ಉತ್ತರ"
+  },
+  "ದಕ್ಷಿಣ": {
+    "canonical": "south",
+    "confidence": 0.9,
+    "original": "ದಕ್ಷಿಣ"
+  },
+  "ತಾಲೂಕು : : bangalore / ಬೆಂಗಳೂರು": {
+    "canonical": "taluk",
+    "confidence": 0.9,
+    "original": "ತಾಲೂಕು : : Bangalore / ಬೆಂಗಳೂರು"
+  },
+  "ನಿವೇಶನ ವಿಸ್ತೀರ್ಣ ( ಚ ಚ . .": {
+    "canonical": "area",
+    "confidence": 0.8,
+    "original": "ನಿವೇಶನ ವಿಸ್ತೀರ್ಣ ( ಚ ಚ . ."
+  },
+  "ತಂದೆ / ತಾಯಿ / ಗಂಡ / ಹೆಂಡತಿ ಹೆಸರು ಮಾಲೀಕರ ಗುರುತಿನ ದಾಖಲೆ": {
+    "canonical": "owner_name",
+    "confidence": 0.9,
+    "original": "ತಂದೆ / ತಾಯಿ / ಗಂಡ / ಹೆಂಡತಿ ಹೆಸರು ಮಾಲೀಕರ ಗುರುತಿನ ದಾಖಲೆ"
+  },
+  "ಬಡಾವಣೆ ಹೆಸರು": {
+    "canonical": "property_use",
+    "confidence": 0.7,
+    "original": "ಬಡಾವಣೆ ಹೆಸರು"
+  },
+  "ಮಾಲೀಕರ ಭಾವಚಿತ್ರ": {
+    "canonical": "owner_name",
+    "confidence": 0.8,
+    "original": "ಮಾಲೀಕರ ಭಾವಚಿತ್ರ"
+  },
+  "ದಿನಾಂಕ : : 20.v- 2u .. - . - .-": {
+    "canonical": "registration_date",
+    "confidence": 0.7,
+    "original": "ದಿನಾಂಕ : : 20.v- 2U .. - . - .-"
+  },
+  "ಸರ್ವೇ ಸಂಖ್ಯೆ": {
+    "canonical": "site_number",
+    "confidence": 0.9,
+    "original": "ಸರ್ವೇ ಸಂಖ್ಯೆ"
+  },
+  "ಸತ್ತಿನ ಹಳೇ ಸಂಖ್ಯೆ": {
+    "canonical": "site_number",
+    "confidence": 0.7,
+    "original": "ಸತ್ತಿನ ಹಳೇ ಸಂಖ್ಯೆ"
+  },
+  "ವಿಸ್ತಿರ್ಣ ( ( ಚ.ಮೀ. ( ) ಏರಿಯಾ ( ( ಕ.ಮೀ . . ) ) (": {
+    "canonical": "area",
+    "confidence": 0.8,
+    "original": "ವಿಸ್ತಿರ್ಣ ( ( ಚ.ಮೀ. ( ) ಏರಿಯಾ ( ( ಕ.ಮೀ . . ) ) ("
+  },
+  "ಮಹಡಿ ಸಂಖ್ಯೆ": {
+    "canonical": "floor_number",
+    "confidence": 0.9,
+    "original": "ಮಹಡಿ ಸಂಖ್ಯೆ"
+  },
+  "ಚಕ್ಕುಬಂದಿ – ಉತ್ತರ": {
+    "canonical": "north",
+    "confidence": 0.9,
+    "original": "ಚಕ್ಕುಬಂದಿ – ಉತ್ತರ"
+  },
+  "ಚಕುಬಂದಿ – ಪೂರ್ವ": {
+    "canonical": "east",
+    "confidence": 0.9,
+    "original": "ಚಕುಬಂದಿ – ಪೂರ್ವ"
+  },
+  "ಚಕ್ಕುಬಂದಿ – ದಕ್ಷಿಣ": {
+    "canonical": "south",
+    "confidence": 0.9,
+    "original": "ಚಕ್ಕುಬಂದಿ – ದಕ್ಷಿಣ"
+  },
+  "14 ದಿನಾಂಕ 10 / 05 / 2013 ರಂದು ಖಾತೆ ವರ್ಗಾಯಿಸಿದ": {
+    "canonical": "registration_date",
+    "confidence": 0.8,
+    "original": "14 ದಿನಾಂಕ 10 / 05 / 2013 ರಂದು ಖಾತೆ ವರ್ಗಾಯಿಸಿದ"
+  },
+  "ಸತ್ತಿನ ತರಹ : : ಖಾಸಗಿ": {
+    "canonical": "property_use",
+    "confidence": 0.9,
+    "original": "ಸತ್ತಿನ ತರಹ : : ಖಾಸಗಿ"
+  },
+  "ಹೋಬಳಿ : :": {
+    "canonical": "village",
+    "confidence": 0.9,
+    "original": "ಹೋಬಳಿ : :"
   }
 }

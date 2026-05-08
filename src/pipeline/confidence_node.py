@@ -26,6 +26,17 @@ def score_extractions(extractions: dict[str, FieldExtraction]) -> dict[str, Fiel
             ext.final_confidence = 0.0
             ext.status = "rejected"
             continue
+
+        # Segmentation path has no LLM — weight OCR confidence fully
+        if ext.reason == "segmentation":
+            base = ext.ocr_confidence
+            if not ext.translation_valid:
+                base *= 0.7
+            base *= max(0.7, 1.0 - 0.10 * ext.retry_count)
+            ext.final_confidence = max(0.0, min(1.0, base))
+            ext.status = _status(ext.final_confidence)
+            continue
+
         ext.final_confidence = _combine(
             ext.ocr_confidence, ext.llm_confidence, ext.translation_valid, ext.retry_count
         )
